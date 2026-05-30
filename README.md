@@ -1,6 +1,4 @@
-# 🎮 Mi Página de Videojuegos
-
-Una página web para mostrar y jugar mi colección de videojuegos favoritos.
+GAMES
 
 ## 🎯 Características
 
@@ -62,7 +60,7 @@ Juegos/
 
 ## 👨‍💻 Autor
 
-Santiago Alcarz Gaming
+Santiago Alcaraz
 
 ## 📄 Licencia
 
