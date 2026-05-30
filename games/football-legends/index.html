@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Football Legends</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a472a 0%, #0d0d0d 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 800px;
+            background-color: #0a0a0a;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.5);
+            padding: 20px;
+            border: 3px solid #00ff00;
+        }
+
+        h1 {
+            text-align: center;
+            color: #00ff00;
+            margin-bottom: 20px;
+            font-size: 2em;
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.7);
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            background-color: #1a1a1a;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 2px solid #00ff00;
+        }
+
+        .team {
+            text-align: center;
+            color: #00ff00;
+        }
+
+        .team h2 {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+
+        .score {
+            font-size: 3em;
+            font-weight: bold;
+            color: #ffff00;
+            text-shadow: 0 0 10px rgba(255, 255, 0, 0.7);
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: 400px;
+            background: linear-gradient(180deg, #1a472a 0%, #0a2615 100%);
+            border: 2px solid #00ff00;
+            border-radius: 10px;
+            display: block;
+            margin-bottom: 20px;
+            cursor: pointer;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background-color: #00ff00;
+            color: #000;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background-color: #00cc00;
+            transform: scale(1.05);
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .instructions {
+            background-color: #1a1a1a;
+            padding: 15px;
+            border-radius: 10px;
+            color: #aaa;
+            border-left: 4px solid #00ff00;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+
+        .instructions p {
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>⚽ Football Legends ⚽</h1>
+        
+        <div class="score-board">
+            <div class="team">
+                <h2>Team A</h2>
+                <div class="score" id="scoreA">0</div>
+            </div>
+            <div style="text-align: center; color: #00ff00; font-size: 2em;">VS</div>
+            <div class="team">
+                <h2>Team B</h2>
+                <div class="score" id="scoreB">0</div>
+            </div>
+        </div>
+
+        <canvas id="gameCanvas"></canvas>
+
+        <div class="controls">
+            <button onclick="movePlayer('left')">⬅️ Izquierda</button>
+            <button onclick="movePlayer('up')">⬆️ Arriba</button>
+            <button onclick="movePlayer('down')">⬇️ Abajo</button>
+            <button onclick="movePlayer('right')">➡️ Derecha</button>
+            <button onclick="shoot()">🔥 Patear</button>
+            <button onclick="resetGame()">🔄 Reiniciar</button>
+        </div>
+
+        <div class="instructions">
+            <p><strong>Instrucciones:</strong></p>
+            <p>🎮 Usa los botones para mover al jugador (círculo blanco)</p>
+            <p>⚽ Lleva la pelota (círculo amarillo) hacia la portería del equipo contrario</p>
+            <p>🔥 Presiona "Patear" para disparar a la portería</p>
+            <p>🏆 ¡Anota más goles que el equipo contrario!</p>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Ajustar tamaño del canvas
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Variables del juego
+        let player = { x: canvas.width / 2, y: canvas.height / 2, radius: 10, speed: 5 };
+        let ball = { x: canvas.width / 2, y: canvas.height / 2, radius: 6, vx: 0, vy: 0 };
+        let scoreA = 0;
+        let scoreB = 0;
+        let keys = {};
+
+        // Portería
+        const goalA = { x: 30, y: canvas.height / 2, width: 20, height: 80 };
+        const goalB = { x: canvas.width - 30, y: canvas.height / 2, width: 20, height: 80 };
+
+        // Detectar teclas
+        window.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+        });
+        window.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        function movePlayer(direction) {
+            switch(direction) {
+                case 'left':
+                    player.x = Math.max(player.radius, player.x - player.speed);
+                    break;
+                case 'right':
+                    player.x = Math.min(canvas.width - player.radius, player.x + player.speed);
+                    break;
+                case 'up':
+                    player.y = Math.max(player.radius, player.y - player.speed);
+                    break;
+                case 'down':
+                    player.y = Math.min(canvas.height - player.radius, player.y + player.speed);
+                    break;
+            }
+        }
+
+        function shoot() {
+            const dx = ball.x - player.x;
+            const dy = ball.y - player.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            
+            if (distance < 50) {
+                const speed = 8;
+                ball.vx = (dx / distance) * speed;
+                ball.vy = (dy / distance) * speed;
+            }
+        }
+
+        function updateBall() {
+            ball.x += ball.vx;
+            ball.y += ball.vy;
+
+            // Fricción
+            ball.vx *= 0.98;
+            ball.vy *= 0.98;
+
+            // Colisiones con bordes
+            if (ball.x - ball.radius < 0) {
+                ball.x = ball.radius;
+                ball.vx *= -0.8;
+            }
+            if (ball.x + ball.radius > canvas.width) {
+                ball.x = canvas.width - ball.radius;
+                ball.vx *= -0.8;
+            }
+            if (ball.y - ball.radius < 0) {
+                ball.y = ball.radius;
+                ball.vy *= -0.8;
+            }
+            if (ball.y + ball.radius > canvas.height) {
+                ball.y = canvas.height - ball.radius;
+                ball.vy *= -0.8;
+            }
+
+            // Verificar gol
+            if (Math.abs(ball.x - goalA.x) < 30 && Math.abs(ball.y - goalA.y) < goalA.height / 2 + ball.radius) {
+                scoreB++;
+                document.getElementById('scoreB').textContent = scoreB;
+                resetBall();
+            }
+            if (Math.abs(ball.x - goalB.x) < 30 && Math.abs(ball.y - goalB.y) < goalB.height / 2 + ball.radius) {
+                scoreA++;
+                document.getElementById('scoreA').textContent = scoreA;
+                resetBall();
+            }
+        }
+
+        function resetBall() {
+            ball.x = canvas.width / 2;
+            ball.y = canvas.height / 2;
+            ball.vx = 0;
+            ball.vy = 0;
+        }
+
+        function resetGame() {
+            scoreA = 0;
+            scoreB = 0;
+            document.getElementById('scoreA').textContent = '0';
+            document.getElementById('scoreB').textContent = '0';
+            player.x = canvas.width / 2;
+            player.y = canvas.height / 2;
+            resetBall();
+        }
+
+        function draw() {
+            // Limpiar canvas
+            ctx.fillStyle = 'rgba(26, 71, 42, 0.8)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Línea central
+            ctx.strokeStyle = '#00ff00';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([10, 10]);
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 0);
+            ctx.lineTo(canvas.width / 2, canvas.height);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Centro de cancha
+            ctx.beginPath();
+            ctx.arc(canvas.width / 2, canvas.height / 2, 5, 0, Math.PI * 2);
+            ctx.strokeStyle = '#00ff00';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Portería A
+            ctx.strokeStyle = '#ff0000';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(goalA.x - goalA.width / 2, goalA.y - goalA.height / 2, goalA.width, goalA.height);
+
+            // Portería B
+            ctx.strokeStyle = '#0000ff';
+            ctx.strokeRect(goalB.x - goalB.width / 2, goalB.y - goalB.height / 2, goalB.width, goalB.height);
+
+            // Jugador
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Pelota
+            ctx.fillStyle = '#ffff00';
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ff8800';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // Distancia para patear
+            ctx.strokeStyle = 'rgba(0, 255, 0, 0.3)';
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, 50, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        function gameLoop() {
+            updateBall();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        gameLoop();
+    </script>
+</body>
+</html>
