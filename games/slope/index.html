@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slope</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 800px;
+            background-color: #0f0f1e;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 200, 255, 0.5);
+            padding: 20px;
+            border: 3px solid #00c8ff;
+        }
+
+        h1 {
+            text-align: center;
+            color: #00c8ff;
+            margin-bottom: 20px;
+            font-size: 2em;
+            text-shadow: 0 0 10px rgba(0, 200, 255, 0.7);
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            background-color: #1a1a2e;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 2px solid #00c8ff;
+        }
+
+        .stat {
+            text-align: center;
+            color: #00c8ff;
+        }
+
+        .stat h3 {
+            font-size: 0.9em;
+            margin-bottom: 8px;
+            color: #888;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #ffff00;
+            text-shadow: 0 0 10px rgba(255, 255, 0, 0.7);
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: 450px;
+            background: linear-gradient(180deg, #1a1a3e 0%, #0a0a1e 100%);
+            border: 2px solid #00c8ff;
+            border-radius: 10px;
+            display: block;
+            margin-bottom: 20px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background-color: #00c8ff;
+            color: #000;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background-color: #00ff00;
+            transform: scale(1.05);
+            box-shadow: 0 0 10px rgba(0, 200, 255, 0.5);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .instructions {
+            background-color: #1a1a2e;
+            padding: 15px;
+            border-radius: 10px;
+            color: #aaa;
+            border-left: 4px solid #00c8ff;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+
+        .instructions p {
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🏔️ Slope 🏔️</h1>
+        
+        <div class="score-board">
+            <div class="stat">
+                <h3>Score</h3>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat">
+                <h3>Velocidad</h3>
+                <div class="stat-value" id="speed">1.0x</div>
+            </div>
+            <div class="stat">
+                <h3>Mejor</h3>
+                <div class="stat-value" id="bestScore">0</div>
+            </div>
+        </div>
+
+        <canvas id="gameCanvas"></canvas>
+
+        <div class="controls">
+            <button onclick="moveLeft()">⬅️ Izquierda</button>
+            <button onclick="moveRight()">➡️ Derecha</button>
+            <button onclick="resetGame()">🔄 Reiniciar</button>
+        </div>
+
+        <div class="instructions">
+            <p><strong>Instrucciones:</strong></p>
+            <p>⬅️ ➡️ Usa las flechas para mover el cubo</p>
+            <p>🏔️ Evita los obstáculos rojo en la pendiente</p>
+            <p>📈 Cuanto más bajes, más puntos consigues</p>
+            <p>💥 Si chocas, el juego termina</p>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Variables del juego
+        let player = {
+            x: canvas.width / 2,
+            y: canvas.height - 50,
+            width: 20,
+            height: 20,
+            speed: 6
+        };
+
+        let score = 0;
+        let bestScore = localStorage.getItem('slopeBestScore') || 0;
+        let gameOver = false;
+        let slopeSpeed = 2;
+        let slopeAngle = 0.1;
+        let obstacles = [];
+        let gameStarted = false;
+
+        // Input
+        let keys = {};
+        window.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            if (!gameStarted && e.key === ' ') {
+                gameStarted = true;
+                gameOver = false;
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        function moveLeft() {
+            if (!gameOver) {
+                player.x = Math.max(10, player.x - player.speed);
+                gameStarted = true;
+            }
+        }
+
+        function moveRight() {
+            if (!gameOver) {
+                player.x = Math.min(canvas.width - 30, player.x + player.speed);
+                gameStarted = true;
+            }
+        }
+
+        function resetGame() {
+            score = 0;
+            gameOver = false;
+            gameStarted = false;
+            slopeSpeed = 2;
+            obstacles = [];
+            player.x = canvas.width / 2;
+            player.y = canvas.height - 50;
+            document.getElementById('score').textContent = '0';
+            document.getElementById('speed').textContent = '1.0x';
+        }
+
+        function spawnObstacle() {
+            const minX = 20;
+            const maxX = canvas.width - 40;
+            const randomX = Math.random() * (maxX - minX) + minX;
+            
+            obstacles.push({
+                x: randomX,
+                y: -30,
+                width: 40,
+                height: 25,
+                speed: slopeSpeed
+            });
+        }
+
+        function updateGame() {
+            if (!gameStarted || gameOver) return;
+
+            // Movimiento del jugador
+            if (keys['ArrowLeft'] || keys['a']) moveLeft();
+            if (keys['ArrowRight'] || keys['d']) moveRight();
+
+            // Movimiento de obstáculos
+            obstacles.forEach((obs, index) => {
+                obs.y += obs.speed;
+
+                // Colisión con el jugador
+                if (obs.x < player.x + player.width &&
+                    obs.x + obs.width > player.x &&
+                    obs.y < player.y + player.height &&
+                    obs.y + obs.height > player.y) {
+                    gameOver = true;
+                }
+
+                // Eliminar obstáculos que salieron de pantalla
+                if (obs.y > canvas.height) {
+                    obstacles.splice(index, 1);
+                    score += 10;
+                    document.getElementById('score').textContent = score;
+
+                    // Aumentar dificultad
+                    if (score % 100 === 0) {
+                        slopeSpeed += 0.5;
+                        slopeAngle += 0.01;
+                        document.getElementById('speed').textContent = (slopeSpeed / 2).toFixed(1) + 'x';
+                    }
+                }
+            });
+
+            // Generar nuevos obstáculos
+            if (Math.random() < 0.02) {
+                spawnObstacle();
+            }
+
+            // Actualizar mejor puntuación
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('slopeBestScore', bestScore);
+                document.getElementById('bestScore').textContent = bestScore;
+            }
+        }
+
+        function draw() {
+            // Fondo
+            ctx.fillStyle = 'rgba(10, 10, 30, 0.5)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Líneas de perspectiva
+            ctx.strokeStyle = 'rgba(0, 200, 255, 0.2)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.height; i += 30) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+
+            // Línea central
+            ctx.strokeStyle = 'rgba(0, 200, 255, 0.4)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 0);
+            ctx.lineTo(canvas.width / 2, canvas.height);
+            ctx.stroke();
+
+            // Jugador
+            ctx.fillStyle = '#00ff00';
+            ctx.fillRect(player.x - player.width / 2, player.y - player.height / 2, player.width, player.height);
+            ctx.strokeStyle = '#00c8ff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(player.x - player.width / 2, player.y - player.height / 2, player.width, player.height);
+
+            // Obstáculos
+            obstacles.forEach(obs => {
+                ctx.fillStyle = '#ff3333';
+                ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+                ctx.strokeStyle = '#ff0000';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
+            });
+
+            // Mensaje de inicio
+            if (!gameStarted) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#00c8ff';
+                ctx.font = 'bold 30px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('Presiona los botones para jugar', canvas.width / 2, canvas.height / 2 - 20);
+            }
+
+            // Mensaje de game over
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#ff3333';
+                ctx.font = 'bold 40px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('¡GAME OVER!', canvas.width / 2, canvas.height / 2 - 40);
+                ctx.fillStyle = '#ffff00';
+                ctx.font = '20px Arial';
+                ctx.fillText('Score: ' + score, canvas.width / 2, canvas.height / 2 + 20);
+            }
+        }
+
+        function gameLoop() {
+            updateGame();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Cargar mejor puntuación al inicio
+        document.getElementById('bestScore').textContent = bestScore;
+        gameLoop();
+    </script>
+</body>
+</html>
