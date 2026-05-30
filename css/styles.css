@@ -1,0 +1,114 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Arial', sans-serif;
+    background-color: #1a1a1a;
+    color: #fff;
+}
+
+header {
+    background-color: #0d0d0d;
+    padding: 20px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+}
+
+nav h1 {
+    margin-bottom: 15px;
+}
+
+nav ul {
+    list-style: none;
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+nav a {
+    color: #00ff00;
+    text-decoration: none;
+    transition: color 0.3s;
+}
+
+nav a:hover {
+    color: #00cc00;
+}
+
+main {
+    max-width: 1200px;
+    margin: 30px auto;
+    padding: 20px;
+}
+
+section {
+    margin-bottom: 50px;
+}
+
+section h2 {
+    color: #00ff00;
+    margin-bottom: 20px;
+    font-size: 2em;
+    border-bottom: 2px solid #00ff00;
+    padding-bottom: 10px;
+}
+
+.juegos-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.juego-card {
+    background-color: #2a2a2a;
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.juego-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 8px 16px rgba(0, 255, 0, 0.3);
+}
+
+.juego-card img {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+}
+
+.juego-info {
+    padding: 15px;
+}
+
+.juego-info h3 {
+    color: #00ff00;
+    margin-bottom: 5px;
+}
+
+.juego-info p {
+    font-size: 14px;
+    color: #aaa;
+}
+
+footer {
+    background-color: #0d0d0d;
+    text-align: center;
+    padding: 20px;
+    margin-top: 50px;
+}
+
+@media (max-width: 768px) {
+    nav ul {
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .juegos-container {
+        grid-template-columns: 1fr;
+    }
+}
